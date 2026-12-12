@@ -62,6 +62,15 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid #6c8;border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+.speedNow{background:#0f1d14;border-radius:10px;padding:8px 10px;margin:4px 0 8px}
+.stv{font-size:20px;font-weight:800}.pm{color:var(--warn);font-weight:700}
+.sw{text-align:center;margin:8px 0}
+#swTime{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.swBtn{width:100%;padding:22px;font-size:24px;font-weight:800;border-radius:14px;border:none;background:var(--acc);color:#052b12;margin:6px 0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.swBtn.running{background:var(--bad);color:#300}
+.entry{background:#0f1d14;border-radius:10px;padding:8px 10px;margin:6px 0}
+.resbox{border:1px solid var(--acc);border-radius:10px;padding:8px 10px;margin:8px 0}
+.rampD{width:70px!important}
 </style>
 </head>
 <body>
@@ -117,12 +126,69 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     <button class="btn sm" data-dd="1">+</button>
     <span>ft</span>
   </div>
-  <div class="row"><label>or paces</label><input type="number" id="paces" min="1" max="30" step="1" inputmode="decimal" placeholder="steps"><span class="hint">× 3 ft</span></div>
-  <div class="hint" style="margin-top:8px">Green speed (Stimpmeter)</div>
-  <div class="chips" id="speedChips">
-    <button data-st="8">Slow 8</button><button data-st="9.5">Medium 9½</button><button data-st="11">Fast 11</button><button data-st="12.5">Very fast 12½</button><button data-st="14">Tour 14</button>
+  <div class="row"><label>or paces</label><input type="number" id="paces" min="1" max="30" step="1" inputmode="decimal" placeholder="steps"><span class="hint" id="paceLbl">× 3 ft</span></div>
+  <div class="hint" style="margin-top:10px">Green speed</div>
+  <div class="speedNow" id="speedNow"></div>
+  <div class="tabs" id="spTabs">
+    <button data-sp="guess">Guess</button>
+    <button data-sp="roll">⏱️ Roll test</button>
+    <button data-sp="ramp">📐 Stimpmeter</button>
+    <button data-sp="courses">⛳ Courses</button>
   </div>
-  <div class="row"><label>Exact stimp</label><input type="range" id="stimp" min="6" max="15" step="0.5"><span id="stimpVal"></span></div>
+
+  <div id="sp-guess">
+    <div class="chips" id="speedChips">
+      <button data-st="8">Slow 8</button><button data-st="9.5">Medium 9½</button><button data-st="11">Fast 11</button><button data-st="12.5">Very fast 12½</button><button data-st="14">Tour 14</button>
+    </div>
+    <div class="row"><label>Posted by the course</label><input type="range" id="stimp" min="6" max="15" step="0.5"><span id="stimpVal"></span></div>
+    <div class="hint">A guess is usually off by about ±1, which can move your aim point by several inches. The roll test takes 3 minutes on the practice green.</div>
+  </div>
+
+  <div id="sp-roll" style="display:none">
+    <details class="howto"><summary>How the roll test works</summary>
+      <div class="hint">A ball on a green slows down at a steady rate. Time how long a putt rolls and measure how far it went, and the slowdown (and therefore the stimp) follows from the physics. It does not matter how hard you hit it.<br><br>
+      1. Find a straight stretch of practice green, as flat as you can, 15–30 ft long.<br>
+      2. Tap <b>START</b> the instant you strike the putt (or arm the mic and it starts itself on the putter click). Hit it firmly — longer rolls give better numbers.<br>
+      3. Tap <b>STOP</b> the instant the ball stops completely.<br>
+      4. Pace or measure from where you struck it to where it stopped, and enter the distance.<br>
+      5. Do 2–3 rolls one way, then 2–3 rolls back the <b>opposite direction</b>. Rolling both ways cancels out any slope in the test strip.</div>
+    </details>
+    <div class="row"><span class="hint">Direction</span>
+      <div class="chips" id="rollDir"><button data-dir="A">Way 1 →</button><button data-dir="B">← Way 2 (back)</button></div>
+    </div>
+    <div class="sw">
+      <div id="swTime">0.00 s</div>
+      <button id="swBtn" class="swBtn">START</button>
+      <div class="row" style="justify-content:center"><label><input type="checkbox" id="micArm"> Start on putter click (mic)</label><span id="micLvl" class="hint"></span></div>
+    </div>
+    <div id="rollEntry" style="display:none" class="entry">
+      <div class="row"><b id="rollEntryT"></b><span class="hint">How far did it roll?</span></div>
+      <div class="row">
+        <input type="number" id="rollDist" inputmode="decimal" min="1" max="120" step="0.5" placeholder="distance">
+        <div class="chips" id="rollUnit"><button data-u="ft">feet</button><button data-u="pace">paces</button></div>
+        <button class="btn pri" id="rollSave">Save roll</button><button class="btn sm" id="rollCancel">Discard</button>
+      </div>
+      <div class="hint" id="paceHint"></div>
+    </div>
+    <div id="rollList"></div>
+    <div id="rollResult"></div>
+  </div>
+
+  <div id="sp-ramp" style="display:none">
+    <div class="hint">For a real Stimpmeter (many pro shops have one) or a homemade ramp. Roll 3 balls one way, then 3 back along the same line, and enter how far each rolled from the end of the ramp.</div>
+    <div class="row"><label>Release point</label><input type="number" id="rampL" step="0.5" min="6" max="60" inputmode="decimal"><span>in from the bottom</span></div>
+    <div class="row"><label>Ramp angle</label><input type="number" id="rampA" step="0.5" min="5" max="45" inputmode="decimal"><span>°</span><button class="btn sm" id="rampMeasure">📱 Measure</button></div>
+    <div class="hint" id="rampMeasureMsg">A real Stimpmeter is 30 in and 20°. For a homemade ramp, lay the phone on it (top edge up the slope) and tap Measure.</div>
+    <div class="row"><span style="width:58px">Way 1</span><input type="number" class="rampD" data-w="A" data-i="0" step="0.5" inputmode="decimal" placeholder="ft"><input type="number" class="rampD" data-w="A" data-i="1" step="0.5" inputmode="decimal" placeholder="ft"><input type="number" class="rampD" data-w="A" data-i="2" step="0.5" inputmode="decimal" placeholder="ft"></div>
+    <div class="row"><span style="width:58px">Way 2</span><input type="number" class="rampD" data-w="B" data-i="0" step="0.5" inputmode="decimal" placeholder="ft"><input type="number" class="rampD" data-w="B" data-i="1" step="0.5" inputmode="decimal" placeholder="ft"><input type="number" class="rampD" data-w="B" data-i="2" step="0.5" inputmode="decimal" placeholder="ft"></div>
+    <div id="rampResult"></div>
+  </div>
+
+  <div id="sp-courses" style="display:none">
+    <div class="hint">Save a measured speed for a course, then pick it next time you play there. Greens change day to day, so re-test when they look or feel different.</div>
+    <div id="courseList"></div>
+    <div class="row"><input type="text" id="courseName" placeholder="Course name" style="flex:1;min-width:150px"><button class="btn pri" id="courseSave">Save current speed</button></div>
+  </div>
 </div>
 
 <!-- 3. SLOPE -->
@@ -191,7 +257,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div id="resKv" class="kv"></div>
   <div id="resWarn"></div>
   <div style="margin-top:10px"><canvas id="plan"></canvas></div>
-  <div class="legend"><span><i style="background:var(--aim)"></i>Aim line</span><span><i style="background:var(--path)"></i>Ball path</span><span><i style="background:#fff"></i>Ball / hole</span></div>
+  <div class="legend"><span><i style="background:var(--aim)"></i>Aim line</span><span><i style="background:var(--path)"></i>Ball path</span><span><i style="background:rgba(79,195,255,.35)"></i>Path if greens are slower/faster</span><span><i style="background:#fff"></i>Ball / hole</span></div>
 </div>
 
 <div class="card">
@@ -206,19 +272,22 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     <hr style="border-color:#2a4232">
     <div class="hint">Level direction check: tilt the phone in your hand so its right edge is lower. The level should say the ball breaks right. If it says left on your phone, tick this:</div>
     <div class="row"><label><input type="checkbox" id="invSide"> Flip left/right</label><label><input type="checkbox" id="invAlong"> Flip uphill/downhill</label></div>
+    <div class="row"><label>My pace length</label><input type="number" id="paceFtIn" min="1.5" max="4.5" step="0.1" inputmode="decimal"><span>ft</span></div>
     <div class="row"><label>Roll past the hole if missed</label><input type="number" id="pastIn" min="6" max="36" step="1"><span>in</span></div>
     <div class="row"><button class="btn sm" id="chkUpd">Check for updates</button><span id="updMsg" class="hint"></span></div>
   </details>
 </div>
 
 <script>
-const BUILD = 'build v1 · 2026-12-12';
+const BUILD = 'build v2 · 2026-12-12';
 document.getElementById('stamp').textContent = BUILD;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const LS = 'pr.settings';
 const S = Object.assign({ dist: 10, stimp: 10, tab: 'level', manualSide: 0, manualAlong: 0, apiKey: '', model: 'claude-sonnet-5-5',
-  invSide: false, invAlong: false, pastIn: 17, lastError: '' }, JSON.parse(localStorage.getItem(LS) || '{}'));
+  invSide: false, invAlong: false, pastIn: 17, lastError: '',
+  stimpPm: 1, stimpSrc: 'Quick guess', stimpDate: '', spTab: 'guess', rolls: [], rollDir: 'A', rollUnit: 'ft', paceFt: 3,
+  rampL: 30, rampA: 20, rampD: { A: ['', '', ''], B: ['', '', ''] }, courses: [], course: '' }, JSON.parse(localStorage.getItem(LS) || '{}'));
 const saveS = () => localStorage.setItem(LS, JSON.stringify(S));
 
 // ---------- constants / physics ----------
@@ -469,6 +538,11 @@ function drawPlan() {
   g.setLineDash([6, 5]); g.strokeStyle = '#ffd23f'; g.lineWidth = 2;
   const a0 = P(0, 0), a1 = P(D * 1.1, D * 1.1 * Math.tan(th));
   g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke(); g.setLineDash([]);
+  // faint paths at the slow and fast end of the speed uncertainty
+  (lastSol.alt || []).forEach(al => {
+    g.strokeStyle = 'rgba(79,195,255,.3)'; g.lineWidth = 2; g.beginPath();
+    al.run.pts.forEach(([x, y], i) => { const p = P(x, y); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke();
+  });
   // path
   g.strokeStyle = '#4fc3ff'; g.lineWidth = 3; g.beginPath();
   pts.forEach(([x, y], i) => { const p = P(x, y); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke();
@@ -490,13 +564,221 @@ const distIn = $('#dist');
 distIn.value = S.dist;
 distIn.oninput = () => { const v = parseFloat(distIn.value); if (v >= 1 && v <= 120) { S.dist = v; saveS(); $('#paces').value = ''; scheduleSolve(); } };
 $$('[data-dd]').forEach(b => b.onclick = () => { S.dist = Math.max(2, Math.min(90, r0(S.dist) + +b.dataset.dd)); distIn.value = S.dist; saveS(); scheduleSolve(); });
-$('#paces').oninput = e => { const p = parseFloat(e.target.value); if (p > 0) { S.dist = r0(p * 3); distIn.value = S.dist; saveS(); scheduleSolve(); } };
-function syncSpeed() {
-  $('#stimp').value = S.stimp; $('#stimpVal').textContent = S.stimp;
-  $$('#speedChips button').forEach(b => b.classList.toggle('on', +b.dataset.st === S.stimp));
+$('#paces').oninput = e => { const p = parseFloat(e.target.value); if (p > 0) { S.dist = r0(p * S.paceFt); distIn.value = S.dist; saveS(); scheduleSolve(); } };
+// ---------- green speed ----------
+// Stimp = V²/(2a) with V = 6 ft/s (Stimpmeter release speed), so stimp = 18 / a for a deceleration a in ft/s².
+const STIMP_K = V_STIMP * V_STIMP / 2;
+const fmtSt = v => (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const variance = a => a.length > 1 ? a.reduce((s, x) => s + (x - mean(a)) ** 2, 0) / (a.length - 1) : 0;
+const median = a => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const today = () => new Date().toLocaleDateString('en-CA');
+
+function setSpeed(stimp, pm, src) {
+  S.stimp = Math.max(5, Math.min(16, stimp)); S.stimpPm = pm; S.stimpSrc = src; S.stimpDate = today();
+  saveS(); syncSpeed(); scheduleSolve();
 }
-$$('#speedChips button').forEach(b => b.onclick = () => { S.stimp = +b.dataset.st; saveS(); syncSpeed(); scheduleSolve(); });
-$('#stimp').oninput = e => { S.stimp = +e.target.value; saveS(); syncSpeed(); scheduleSolve(); };
+function syncSpeed() {
+  $('#stimp').value = S.stimp; $('#stimpVal').textContent = fmtSt(S.stimp);
+  $$('#speedChips button').forEach(b => b.classList.toggle('on', +b.dataset.st === S.stimp && S.stimpSrc === 'Quick guess'));
+  const age = S.stimpDate ? Math.round((new Date(today()) - new Date(S.stimpDate)) / 864e5) : 0;
+  $('#speedNow').innerHTML = `<span class="stv">Stimp ${fmtSt(S.stimp)}</span> <span class="pm">±${fmtSt(S.stimpPm)}</span><br><span class="hint">${S.stimpSrc}${S.stimpDate && S.stimpSrc !== 'Quick guess' ? ' · ' + S.stimpDate : ''}${age > 0 && S.stimpSrc !== 'Quick guess' ? ` (${age} day${age > 1 ? 's' : ''} ago — re-test if the greens feel different)` : ''}</span>`;
+}
+function showSpTab(t) {
+  S.spTab = t; saveS();
+  $$('#spTabs button').forEach(b => b.classList.toggle('on', b.dataset.sp === t));
+  ['guess', 'roll', 'ramp', 'courses'].forEach(k => $('#sp-' + k).style.display = k === t ? 'block' : 'none');
+  if (t === 'courses') renderCourses();
+}
+$$('#spTabs button').forEach(b => b.onclick = () => showSpTab(b.dataset.sp));
+$$('#speedChips button').forEach(b => b.onclick = () => setSpeed(+b.dataset.st, 1, 'Quick guess'));
+$('#stimp').oninput = e => setSpeed(+e.target.value, 0.5, 'Posted by the course');
+
+// --- roll test (stopwatch) ---
+let swStart = null, swTimer = null, pendingT = null;
+function swShow(t) { $('#swTime').textContent = t.toFixed(2) + ' s'; }
+function swBegin(at) {
+  swStart = at || performance.now(); pendingT = null; $('#rollEntry').style.display = 'none';
+  $('#swBtn').textContent = 'STOP'; $('#swBtn').classList.add('running');
+  clearInterval(swTimer); swTimer = setInterval(() => swShow((performance.now() - swStart) / 1000), 50);
+}
+function swEnd() {
+  const t = (performance.now() - swStart) / 1000;
+  swStart = null; clearInterval(swTimer); swShow(t);
+  $('#swBtn').textContent = 'START'; $('#swBtn').classList.remove('running');
+  if (t < 1) { $('#rollEntryT').textContent = ''; $('#swTime').textContent = 'Too short — try again'; return; }
+  pendingT = t;
+  $('#rollEntry').style.display = 'block'; $('#rollEntryT').textContent = t.toFixed(2) + ' s';
+  $('#rollDist').value = ''; $('#rollDist').focus();
+}
+// pointerdown, not click: click fires on release and adds ~0.1 s of lag
+$('#swBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (swStart) swEnd(); else { micArmed = false; $('#micArm').checked = false; stopMic(); swBegin(); } });
+$$('#rollDir button').forEach(b => b.onclick = () => { S.rollDir = b.dataset.dir; saveS(); syncRollUi(); });
+$$('#rollUnit button').forEach(b => b.onclick = () => { S.rollUnit = b.dataset.u; saveS(); syncRollUi(); });
+$('#rollCancel').onclick = () => { pendingT = null; $('#rollEntry').style.display = 'none'; swShow(0); };
+$('#rollSave').onclick = () => {
+  const v = parseFloat($('#rollDist').value);
+  if (!(v > 0) || pendingT == null) return;
+  const d = S.rollUnit === 'pace' ? v * S.paceFt : v;
+  if (d < 3) { $('#paceHint').textContent = 'Roll it at least 10 ft for a usable number.'; return; }
+  S.rolls.push({ dir: S.rollDir, t: pendingT, d, id: Date.now() });
+  saveS(); pendingT = null; $('#rollEntry').style.display = 'none'; swShow(0);
+  renderRolls();
+};
+function syncRollUi() {
+  $$('#rollDir button').forEach(b => b.classList.toggle('on', b.dataset.dir === S.rollDir));
+  $$('#rollUnit button').forEach(b => b.classList.toggle('on', b.dataset.u === S.rollUnit));
+  $('#paceHint').textContent = S.rollUnit === 'pace' ? `Using ${fmtSt(S.paceFt)} ft per pace (change in Settings). Measuring in feet is more accurate — 10% off on distance is 10% off on stimp.` : '';
+}
+
+// a = 2d/t² for each roll; average each direction, then average the two directions so a slope in the strip cancels
+function rollStats(rolls) {
+  const ok = rolls.filter(r => r.t >= 1 && r.d >= 3);
+  if (!ok.length) return null;
+  const A = ok.filter(r => r.dir === 'A').map(r => 2 * r.d / (r.t * r.t));
+  const B = ok.filter(r => r.dir === 'B').map(r => 2 * r.d / (r.t * r.t));
+  const both = A.length && B.length;
+  const a = both ? (mean(A) + mean(B)) / 2 : mean(A.length ? A : B);
+  // scatter: use sample variance, or assume 8% per roll when there is only one roll in a direction
+  const relVar = arr => arr.length > 1 ? variance(arr) / (mean(arr) ** 2) / arr.length : 0.08 ** 2 / arr.length;
+  const scatterRel = both ? 0.5 * Math.sqrt(relVar(A) * mean(A) ** 2 + relVar(B) * mean(B) ** 2) / a : Math.sqrt(relVar(A.length ? A : B));
+  // reaction time ±0.12 s at each tap, and ±5% on distance, shrink with more rolls
+  const tAvg = mean(ok.map(r => r.t));
+  const timingRel = 2 * 0.12 / tAvg / Math.sqrt(ok.length);
+  const distRel = (S.rollUnit === 'pace' ? 0.10 : 0.05) / Math.sqrt(ok.length);
+  const rel = Math.hypot(scatterRel, timingRel, distRel);
+  const stimp = STIMP_K / a;
+  const slopePct = both ? Math.abs(mean(A) - mean(B)) / 2 / (K * G) * 100 : null;
+  const downWay = both ? (mean(A) < mean(B) ? 'Way 1' : 'Way 2') : null;    // slows less = rolling downhill
+  return { stimp, pm: Math.max(0.2, stimp * rel), both, slopePct, downWay, nA: A.length, nB: B.length, oneWayPm: both ? 0 : 1 };
+}
+function renderRolls() {
+  const list = S.rolls;
+  const meds = {};
+  ['A', 'B'].forEach(w => { const s = list.filter(r => r.dir === w).map(r => STIMP_K * r.t * r.t / (2 * r.d)); if (s.length >= 3) meds[w] = median(s); });
+  $('#rollList').innerHTML = list.map((r, i) => {
+    const st = STIMP_K * r.t * r.t / (2 * r.d);
+    const odd = meds[r.dir] && Math.abs(st - meds[r.dir]) / meds[r.dir] > 0.2;
+    return `<div class="reading"><span><b>${r.dir === 'A' ? 'Way 1 →' : '← Way 2'}</b> · ${r.t.toFixed(2)} s · ${fmtSt(r.d)} ft · <span class="hint">reads ${fmtSt(st)}</span>${odd ? ' <span class="err">⚠ odd one out</span>' : ''}</span><button class="btn sm" data-rdel="${r.id}">✕</button></div>`;
+  }).join('') + (list.length ? '<div class="row"><button class="btn sm" id="rollClear">Clear all rolls</button></div>' : '');
+  $$('[data-rdel]').forEach(b => b.onclick = () => { S.rolls = S.rolls.filter(r => r.id !== +b.dataset.rdel); saveS(); renderRolls(); });
+  if ($('#rollClear')) $('#rollClear').onclick = () => { if (confirm('Clear all rolls?')) { S.rolls = []; saveS(); renderRolls(); } };
+  const st = rollStats(list);
+  if (!st) { $('#rollResult').innerHTML = ''; return; }
+  const pm = Math.max(st.pm, st.both ? 0 : 0.6);
+  let note = '';
+  if (!st.both) note = `<div class="warn">Only one direction so far. Any slope in your test strip is baked into this number. Roll ${st.nA ? 'back the other way (Way 2)' : 'the other way (Way 1)'} to cancel it out.</div>`;
+  else if (st.slopePct > 1.5) note = `<div class="warn">Your test strip slopes about ${st.slopePct.toFixed(1)}% (downhill on ${st.downWay}). Rolling both ways cancels it, but a flatter strip gives a cleaner number.</div>`;
+  else note = `<div class="hint">Test strip slope: about ${st.slopePct.toFixed(1)}% (cancelled out by rolling both ways).</div>`;
+  if (st.nA + st.nB < 4) note += '<div class="hint">Add a few more rolls to tighten the ± range.</div>';
+  $('#rollResult').innerHTML = `<div class="resbox"><div class="big">Stimp ${fmtSt(st.stimp)} <span class="pm">±${fmtSt(pm)}</span></div>
+    <div class="hint">${st.nA + st.nB} roll${st.nA + st.nB > 1 ? 's' : ''} (${st.nA} one way, ${st.nB} back)</div>${note}
+    <div class="row"><button class="btn pri" id="rollUse">Use this speed</button></div></div>`;
+  $('#rollUse').onclick = () => { setSpeed(st.stimp, pm, 'Roll test' + (S.course ? ' at ' + S.course : '')); $('#rollUse').textContent = '✓ In use'; };
+}
+
+// --- microphone auto-start ---
+let micStream = null, micCtx = null, micArmed = false, micBase = 0.02, micData = null, micAn = null;
+async function startMic() {
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  micCtx = new (window.AudioContext || window.webkitAudioContext)(); await micCtx.resume();
+  micAn = micCtx.createAnalyser(); micAn.fftSize = 256; micData = new Float32Array(micAn.fftSize);
+  micCtx.createMediaStreamSource(micStream).connect(micAn);
+  micBase = 0.02; micArmed = true;
+  const loop = () => {
+    if (!micAn) return;
+    micAn.getFloatTimeDomainData(micData);
+    let pk = 0; for (const v of micData) pk = Math.max(pk, Math.abs(v));
+    if (micArmed && !swStart && pk > Math.max(0.15, micBase * 6)) {
+      // the click happened somewhere in this buffer; back-date by half a buffer
+      swBegin(performance.now() - micAn.fftSize / micCtx.sampleRate * 500);
+      micArmed = false; $('#micLvl').textContent = '🔊 click heard — timing';
+    } else { micBase = micBase * 0.97 + pk * 0.03; if (micArmed) $('#micLvl').textContent = '🎤 listening…'; }
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopMic() {
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (micCtx) micCtx.close().catch(() => {});
+  micStream = null; micCtx = null; micAn = null; micArmed = false; $('#micLvl').textContent = '';
+}
+$('#micArm').onchange = async e => {
+  if (e.target.checked) {
+    try { await startMic(); } catch (err) { e.target.checked = false; $('#micLvl').textContent = 'Mic unavailable: ' + err.message; }
+  } else stopMic();
+};
+// re-arm the mic for the next roll after saving or discarding
+['#rollSave', '#rollCancel'].forEach(s => $(s).addEventListener('click', () => { if ($('#micArm').checked && micAn) micArmed = true; }));
+
+// --- Stimpmeter / ramp (USGA procedure, Brede slope correction) ---
+function rampStats() {
+  const L = S.rampL, ang = S.rampA;
+  // speed at the bottom scales with sqrt(drop height); a real Stimpmeter (30 in, 20°) leaves at 6 ft/s
+  const f = (30 * Math.sin(20 * Math.PI / 180)) / (L * Math.sin(ang * Math.PI / 180));
+  const A = S.rampD.A.map(parseFloat).filter(v => v > 0), B = S.rampD.B.map(parseFloat).filter(v => v > 0);
+  if (!A.length && !B.length) return null;
+  const real = Math.abs(L - 30) < 0.01 && Math.abs(ang - 20) < 0.01;
+  const Su = A.length ? mean(A) * f : null, Sd = B.length ? mean(B) * f : null;
+  const stimp = Su && Sd ? 2 * Su * Sd / (Su + Sd) : (Su || Sd);
+  const spread = Math.max(A.length > 1 ? Math.max(...A) - Math.min(...A) : 0, B.length > 1 ? Math.max(...B) - Math.min(...B) : 0);
+  return { stimp, pm: (real ? 0.3 : 0.7) + (Su && Sd ? 0 : 0.5), both: !!(Su && Sd), spread, real };
+}
+function renderRamp() {
+  const r = rampStats();
+  if (!r) { $('#rampResult').innerHTML = ''; return; }
+  let note = '';
+  if (!r.both) note += '<div class="warn">Roll 3 back the other way along the same line to cancel slope.</div>';
+  if (r.spread > 8 / 12) note += '<div class="warn">Balls in one direction finished more than 8 in apart. USGA says re-do that set on a flatter spot.</div>';
+  if (!r.real) note += '<div class="hint">Homemade ramp: scaled to Stimpmeter speed from its height. Expect it to be within about ±0.7.</div>';
+  $('#rampResult').innerHTML = `<div class="resbox"><div class="big">Stimp ${fmtSt(r.stimp)} <span class="pm">±${fmtSt(r.pm)}</span></div>${note}
+    <div class="row"><button class="btn pri" id="rampUse">Use this speed</button></div></div>`;
+  $('#rampUse').onclick = () => { setSpeed(r.stimp, r.pm, (r.real ? 'Stimpmeter' : 'Homemade ramp') + (S.course ? ' at ' + S.course : '')); $('#rampUse').textContent = '✓ In use'; };
+}
+$('#rampL').value = S.rampL; $('#rampA').value = S.rampA;
+$('#rampL').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.rampL = v; saveS(); renderRamp(); } };
+$('#rampA').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.rampA = v; saveS(); renderRamp(); } };
+$$('.rampD').forEach(inp => {
+  inp.value = S.rampD[inp.dataset.w][+inp.dataset.i] || '';
+  inp.oninput = () => { S.rampD[inp.dataset.w][+inp.dataset.i] = inp.value; saveS(); renderRamp(); };
+});
+$('#rampMeasure').onclick = async () => {
+  const ok = await ensureOrientation(m => $('#rampMeasureMsg').textContent = m);
+  if (!ok) return;
+  $('#rampMeasureMsg').textContent = 'Hold still…';
+  setTimeout(() => {
+    const r = rawAvg();
+    if (!r) { $('#rampMeasureMsg').textContent = 'No tilt data. Use a phone opened over https.'; return; }
+    const ang = Math.round(Math.abs(r.b) * 2) / 2;
+    S.rampA = ang; $('#rampA').value = ang; saveS(); renderRamp();
+    $('#rampMeasureMsg').textContent = `Measured ${ang}°${r.sd > 0.3 ? ' (phone was moving — measure again for accuracy)' : ''}.`;
+  }, 1200);
+};
+
+// --- courses ---
+function renderCourses() {
+  const cs = S.courses.slice().sort((a, b) => a.name.localeCompare(b.name));
+  $('#courseList').innerHTML = cs.length ? cs.map(c => `<div class="reading"><span><b>${esc(c.name)}</b> · Stimp ${fmtSt(c.stimp)} ±${fmtSt(c.pm)} <span class="hint">· ${esc(c.method)} · ${c.date}</span></span>
+    <span><button class="btn sm pri" data-cuse="${esc(c.name)}">Use</button> <button class="btn sm" data-cdel="${esc(c.name)}">✕</button></span></div>`).join('')
+    : '<div class="hint">No saved courses yet.</div>';
+  $$('[data-cuse]').forEach(b => b.onclick = () => {
+    const c = S.courses.find(x => x.name === b.dataset.cuse); if (!c) return;
+    S.course = c.name;
+    S.stimp = c.stimp; S.stimpPm = c.pm; S.stimpSrc = c.name + ' (' + c.method + ')'; S.stimpDate = c.date;
+    saveS(); syncSpeed(); scheduleSolve(); b.textContent = '✓';
+  });
+  $$('[data-cdel]').forEach(b => b.onclick = () => { if (confirm('Delete ' + b.dataset.cdel + '?')) { S.courses = S.courses.filter(x => x.name !== b.dataset.cdel); saveS(); renderCourses(); } });
+}
+$('#courseName').value = S.course || '';
+$('#courseSave').onclick = () => {
+  const name = $('#courseName').value.trim(); if (!name) { $('#courseName').focus(); return; }
+  const method = S.stimpSrc.replace(/ at .*$/, '').replace(/^.*\((.*)\)$/, '$1');
+  S.courses = S.courses.filter(c => c.name !== name);
+  S.courses.push({ name, stimp: S.stimp, pm: S.stimpPm, method, date: S.stimpDate || today() });
+  S.course = name; saveS(); renderCourses();
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
 
 // ---------- slope tabs ----------
 function showTab(t) {
@@ -562,20 +844,29 @@ function renderLive() {
   const bx = Math.max(-52, Math.min(52, -r.side * k)), by = Math.max(-52, Math.min(52, -r.along * k));
   const bub = $('#bubble'); bub.style.left = (52 + bx) + 'px'; bub.style.top = (52 + by) + 'px';
 }
-$('#levelStart').onclick = async () => {
+async function ensureOrientation(say) {
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const p = await DeviceOrientationEvent.requestPermission();
-      if (p !== 'granted') { $('#levelStatus').textContent = 'Motion access was denied. Enable it in Settings > Safari > Motion & Orientation Access, then reload.'; return; }
+      if (p !== 'granted') { say('Motion access was denied. Enable it in Settings > Safari > Motion & Orientation Access, then reload.'); return false; }
     }
-    if (!('DeviceOrientationEvent' in window)) { $('#levelStatus').textContent = 'This device has no tilt sensor. Use the Manual tab.'; return; }
+    if (!('DeviceOrientationEvent' in window)) { say('This device has no tilt sensor.'); return false; }
     if (!levelOn) window.addEventListener('deviceorientation', onOrient);
     levelOn = true;
-    $('#levelLive').style.display = 'flex'; $('#levelCaptureRow').style.display = 'block';
-    $('#levelStart').textContent = 'Level running';
-    $('#levelStatus').textContent = '';
-    setTimeout(() => { if (!buf.length) $('#levelStatus').textContent = 'No tilt data yet. On a computer this will not work; on a phone, make sure the page is opened over https.'; }, 2500);
-  } catch (err) { $('#levelStatus').textContent = 'Could not start the level: ' + err.message; }
+    return true;
+  } catch (err) { say('Could not start the tilt sensor: ' + err.message); return false; }
+}
+function rawAvg() {
+  if (buf.length < 5) return null;
+  const b = mean(buf.map(o => o.b)), g = mean(buf.map(o => o.g));
+  return { b, g, sd: Math.sqrt(mean(buf.map(o => (o.b - b) ** 2 + (o.g - g) ** 2))) };
+}
+$('#levelStart').onclick = async () => {
+  const say = m => $('#levelStatus').textContent = m;
+  if (!(await ensureOrientation(say))) return;
+  $('#levelLive').style.display = 'flex'; $('#levelCaptureRow').style.display = 'block';
+  $('#levelStart').textContent = 'Level running'; say('');
+  setTimeout(() => { if (!buf.length) say('No tilt data yet. On a computer this will not work; on a phone, make sure the page is opened over https.'); }, 2500);
 };
 $('#capBtn').onclick = () => {
   const r = avgReading();
@@ -677,6 +968,9 @@ $('#invSide').checked = S.invSide; $('#invAlong').checked = S.invAlong;
 $('#invSide').onchange = e => { S.invSide = e.target.checked; saveS(); };
 $('#invAlong').onchange = e => { S.invAlong = e.target.checked; saveS(); };
 $('#pastIn').value = S.pastIn; $('#pastIn').oninput = e => { const v = +e.target.value; if (v >= 3 && v <= 48) { S.pastIn = v; saveS(); scheduleSolve(); } };
+$('#paceFtIn').value = S.paceFt;
+$('#paceFtIn').oninput = e => { const v = parseFloat(e.target.value); if (v >= 1.5 && v <= 4.5) { S.paceFt = v; saveS(); $('#paceLbl').textContent = '× ' + fmtSt(v) + ' ft'; syncRollUi(); } };
+$('#paceLbl').textContent = '× ' + fmtSt(S.paceFt) + ' ft';
 $('#helpBtn').onclick = () => { const h = $('#helpCard'); h.style.display = h.style.display === 'none' ? 'block' : 'none'; };
 
 // ---------- solve + render ----------
@@ -687,6 +981,9 @@ function runSolve() {
   if (!(D > 0)) return;
   const prof = slopeProfile();
   const sol = solvePutt(D, S.stimp, prof, S.pastIn / 12);
+  // re-solve at the low and high end of the speed uncertainty
+  const lo = Math.max(5, S.stimp - S.stimpPm), hi = Math.min(16, S.stimp + S.stimpPm);
+  sol.alt = S.stimpPm > 0.05 ? [solvePutt(D, lo, prof, S.pastIn / 12), solvePutt(D, hi, prof, S.pastIn / 12)] : [];
   lastSol = sol;
   const offIn = D * Math.tan(sol.th) * 12;
   const w = aimWords(offIn);
@@ -700,7 +997,8 @@ function runSolve() {
     `<b>Target</b><span>${w.sub}</span>` +
     `<b>Break</b><span>${peakIn < 0.75 ? 'none' : 'curves ' + (sol.peak > 0 ? 'left-to-right' : 'right-to-left') + ', bulges ' + inchesTxt(peakIn) + ' off the straight line about ' + r0(sol.peakX) + ' ft out'}</span>` +
     `<b>Slope used</b><span>${sideTxt(s5.side * 100).replace('Side: ', 'side ')}, ${alongTxt(s5.along * 100).replace('To hole: ', '')} — ${src}</span>` +
-    `<b>Speed</b><span>Stimp ${S.stimp}, finishing ${r0(S.pastIn)} in past if it misses</span>`;
+    rangeRow(sol, D, lo, hi) +
+    `<b>Speed</b><span>Stimp ${fmtSt(S.stimp)} ±${fmtSt(S.stimpPm)} (${S.stimpSrc}), finishing ${r0(S.pastIn)} in past if it misses</span>`;
   let warn = '';
   if (sol.tooSteep) warn += '<div class="warn">At this speed the slope is too steep for a ball to stay put. The line shown is unreliable; check your slope reading.</div>';
   else if (!sol.holed) warn += '<div class="warn">Could not find a line that holes this putt cleanly. Check the distance and slope.</div>';
@@ -710,6 +1008,17 @@ function runSolve() {
   drawPhoto(); drawPlan();
 }
 window.addEventListener('resize', () => { if (lastSol) drawPlan(); });
+
+function rangeRow(sol, D, lo, hi) {
+  if (!sol.alt.length) return '';
+  const offs = [sol, ...sol.alt].map(s => D * Math.tan(s.th) * 12);
+  const a = Math.min(...offs.map(Math.abs)), b = Math.max(...offs.map(Math.abs));
+  if (b < 0.75) return '';
+  const side = offs[0] > 0 ? 'left' : 'right';
+  const spread = b - a;
+  const tip = spread >= 4 ? ' <span class="pm">— measure the speed to narrow this</span>' : '';
+  return `<b>Speed range</b><span>${r0(a) === r0(b) ? r0(a) + ' in ' + side : r0(a) + '–' + r0(b) + ' in ' + side} if the greens are really ${fmtSt(lo)}–${fmtSt(hi)}${tip}</span>`;
+}
 
 // ---------- update check ----------
 async function checkUpdate(manual) {
@@ -730,7 +1039,7 @@ $('#updNow').onclick = async () => {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
 
 // ---------- init ----------
-syncSpeed(); syncManual(); showTab(S.tab); renderReadings(); checkUpdate(false);
+syncSpeed(); showSpTab(S.spTab); syncRollUi(); renderRolls(); renderRamp(); syncManual(); showTab(S.tab); renderReadings(); checkUpdate(false);
 if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }));
 </script>
 </body>
