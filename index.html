@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Putt Reader</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0e1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Putt Reader">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0e1a12;--card:#16261b;--line:#2a4232;--fg:#eef5ef;--mut:#9fb5a5;--acc:#5fd97a;--warn:#ffcc66;--aim:#ffd23f;--path:#4fc3ff;--bad:#ff7a7a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 4px) 0 calc(40px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:6px 14px}
+header h1{font-size:20px;margin:0;flex:1}
+.stamp{font-size:11px;color:var(--mut);padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px;padding:12px}
+h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--acc);color:#062;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.hint{color:var(--mut);font-size:13px;margin:4px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.btn{background:#24402d;color:var(--fg);border:1px solid #3a6147;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);color:#052b12;border-color:var(--acc)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{background:#1d3324;color:var(--fg);border:1px solid #33553e;border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.chips button.on{background:var(--acc);color:#052b12;border-color:var(--acc);font-weight:700}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs button{flex:1;background:#1d3324;border:1px solid #33553e;color:var(--fg);padding:9px 4px;border-radius:10px;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#052b12;font-weight:700}
+input[type=number],input[type=password],input[type=text],select{background:#0f1d14;color:var(--fg);border:1px solid #33553e;border-radius:8px;padding:8px;font-size:16px}
+input[type=number]{width:90px}
+input[type=range]{flex:1;min-width:140px;accent-color:var(--acc)}
+label{font-size:14px}
+#photoWrap{position:relative}
+canvas#photo{width:100%;border-radius:10px;touch-action:none;background:#000;display:block}
+canvas#plan{width:100%;height:280px;border-radius:10px;background:#123a1f;display:block}
+.empty{border:2px dashed #33553e;border-radius:10px;padding:26px 10px;text-align:center;color:var(--mut)}
+.result{border-color:var(--acc)}
+.big{font-size:22px;font-weight:800;line-height:1.25}
+.big .aim{color:var(--aim)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:8px;font-size:14px}
+.kv b{color:var(--mut);font-weight:600}
+.level{display:flex;gap:14px;align-items:center}
+.bubbleBox{width:130px;height:130px;border-radius:50%;border:2px solid #3a6147;position:relative;flex:none;background:radial-gradient(circle,#1a3a24 0 20%,#14281a 21% 100%)}
+.bubbleBox:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #3a6147}
+.bubble{position:absolute;width:26px;height:26px;border-radius:50%;background:#c8ffd6;box-shadow:0 0 8px #8f8;left:52px;top:52px}
+.tophint{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--mut)}
+.reading{display:flex;justify-content:space-between;align-items:center;background:#0f1d14;border-radius:8px;padding:6px 10px;margin:4px 0;font-size:14px}
+.warn{background:#3a2f12;border:1px solid #6b5520;color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+.err{color:var(--bad);font-size:13px}
+.ok{color:var(--acc);font-size:13px}
+details summary{cursor:pointer;font-weight:600;padding:4px 0}
+#updBar{display:none;background:var(--aim);color:#222;padding:8px 14px;font-weight:600;text-align:center}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #6c8;border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="updBar">A new version is ready. <button class="btn sm" id="updNow">Update now</button></div>
+<header><h1>⛳ Putt Reader</h1><button class="btn sm" id="helpBtn">How it works</button></header>
+<div class="stamp" id="stamp"></div>
+
+<div class="card" id="helpCard" style="display:none">
+  <h2>How it works</h2>
+  <p class="hint">1. Stand behind your ball looking at the hole and take a photo. Tap the ball, then the cup.<br>
+  2. Enter the distance (pace it off: one normal step is about 3 ft) and how fast the greens are.<br>
+  3. Read the slope. The most accurate way is <b>Phone level</b>: lay your phone flat on the green halfway between the ball and the hole, top edge pointing at the hole. The phone tilt sensor measures the actual slope.<br>
+  4. The app rolls a virtual ball over that slope, solves for the line and speed that drops it with about 17 in of roll past, and draws the line on your photo.</p>
+  <p class="hint"><b>About the photo:</b> a single photo cannot reliably measure slope, because greens look flat on camera. The photo sets up the line and shows the result. The AI estimate (optional) is a rough guess from visual cues; the phone level is a real measurement.</p>
+  <p class="hint">Check the Rules of Golf for your round: electronic slope measurement on the green is not allowed in competition (Rule 4.3). Use this for practice rounds and learning to read greens.</p>
+</div>
+
+<!-- 1. PHOTO -->
+<div class="card">
+  <h2><span class="n">1</span>Photo of the putt</h2>
+  <div class="row">
+    <button class="btn pri" id="camBtn">📷 Take photo</button>
+    <button class="btn" id="libBtn">🖼️ Choose photo</button>
+    <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+    <input type="file" id="libIn" accept="image/*" hidden>
+  </div>
+  <div id="photoWrap">
+    <div class="empty" id="photoEmpty">Stand behind your ball, look at the hole, and take a photo with both in the frame.<br><small>(Optional. You can also work without a photo.)</small></div>
+    <canvas id="photo" style="display:none"></canvas>
+  </div>
+  <div id="markCtl" style="display:none">
+    <div class="row chips" id="tapModes">
+      <button data-mode="ball" class="on">Tap ball</button>
+      <button data-mode="cup">Tap cup</button>
+    </div>
+    <div class="hint" id="tapHint">Tap your ball in the photo.</div>
+    <details>
+      <summary>Fit the rings (improves the drawn line)</summary>
+      <div class="hint">Size the yellow ring to the width of the cup and the white ring to the ball. This lets the app draw the line with correct perspective.</div>
+      <div class="row"><label style="width:70px">Cup ring</label><input type="range" id="cupSize" min="4" max="200" value="30"></div>
+      <div class="row"><label style="width:70px">Ball ring</label><input type="range" id="ballSize" min="3" max="150" value="20"></div>
+    </details>
+  </div>
+</div>
+
+<!-- 2. DISTANCE & SPEED -->
+<div class="card">
+  <h2><span class="n">2</span>Distance and green speed</h2>
+  <div class="row">
+    <label>Distance to hole</label>
+    <button class="btn sm" data-dd="-1">−</button>
+    <input type="number" id="dist" min="2" max="90" step="1" inputmode="decimal">
+    <button class="btn sm" data-dd="1">+</button>
+    <span>ft</span>
+  </div>
+  <div class="row"><label>or paces</label><input type="number" id="paces" min="1" max="30" step="1" inputmode="decimal" placeholder="steps"><span class="hint">× 3 ft</span></div>
+  <div class="hint" style="margin-top:8px">Green speed (Stimpmeter)</div>
+  <div class="chips" id="speedChips">
+    <button data-st="8">Slow 8</button><button data-st="9.5">Medium 9½</button><button data-st="11">Fast 11</button><button data-st="12.5">Very fast 12½</button><button data-st="14">Tour 14</button>
+  </div>
+  <div class="row"><label>Exact stimp</label><input type="range" id="stimp" min="6" max="15" step="0.5"><span id="stimpVal"></span></div>
+</div>
+
+<!-- 3. SLOPE -->
+<div class="card">
+  <h2><span class="n">3</span>Read the slope</h2>
+  <div class="tabs" id="slopeTabs">
+    <button data-tab="level" class="on">📱 Phone level</button>
+    <button data-tab="manual">✋ Manual</button>
+    <button data-tab="ai">🤖 AI guess</button>
+  </div>
+
+  <div id="tab-level">
+    <div class="hint">Lay the phone flat on the green between ball and hole, <b>top edge pointing at the hole</b>. Hold still for 2 seconds, then capture.</div>
+    <div class="row"><button class="btn pri" id="levelStart">Start level</button><span id="levelStatus" class="hint"></span></div>
+    <div class="level" id="levelLive" style="display:none">
+      <div class="bubbleBox"><div class="tophint">▲ toward hole</div><div class="bubble" id="bubble"></div></div>
+      <div style="flex:1">
+        <div id="liveSide" style="font-weight:700;font-size:17px">–</div>
+        <div id="liveAlong" style="font-weight:700;font-size:17px">–</div>
+        <div id="liveStill" class="hint"></div>
+      </div>
+    </div>
+    <div id="levelCaptureRow" style="display:none">
+      <div class="row">
+        <label>Spot</label>
+        <select id="spot"><option value="0.25">Near my ball</option><option value="0.5" selected>Halfway</option><option value="0.75">Near the hole</option></select>
+      </div>
+      <div class="row"><label><input type="checkbox" id="precise" checked> Precise mode (capture, turn phone around, capture again — cancels phone-case wobble)</label></div>
+      <div class="row"><button class="btn pri" id="capBtn">Capture reading</button><span id="capMsg" class="hint"></span></div>
+    </div>
+    <div id="readings"></div>
+    <div class="hint">Take one reading halfway, or up to three (near ball, halfway, near hole) for putts that change slope.</div>
+  </div>
+
+  <div id="tab-manual" style="display:none">
+    <div class="hint">Which way does the ball break?</div>
+    <div class="chips" id="dirChips">
+      <button data-dir="-1">← Right-to-left</button><button data-dir="0">Straight</button><button data-dir="1">Left-to-right →</button>
+    </div>
+    <div class="hint" style="margin-top:8px">How much side slope?</div>
+    <div class="chips" id="amtChips">
+      <button data-amt="1">Slight 1%</button><button data-amt="2">Moderate 2%</button><button data-amt="3">Strong 3%</button><button data-amt="4">Severe 4%</button>
+    </div>
+    <div class="row"><input type="range" id="sideAmt" min="0" max="5" step="0.25"><span id="sideAmtVal"></span></div>
+    <div class="hint" style="margin-top:8px">Uphill or downhill to the hole?</div>
+    <div class="chips" id="upChips">
+      <button data-up="-2">Downhill</button><button data-up="-1">Slightly down</button><button data-up="0">Flat</button><button data-up="1">Slightly up</button><button data-up="2">Uphill</button>
+    </div>
+    <div class="row"><input type="range" id="alongAmt" min="-5" max="5" step="0.25"><span id="alongAmtVal"></span></div>
+    <div class="hint">Typical greens: 1–2% is gentle, 3% is a lot, above 4% is rare near a hole.</div>
+  </div>
+
+  <div id="tab-ai" style="display:none">
+    <div class="hint">Claude looks at the photo for slope cues (grain shine, drainage, surroundings, how the hole is cut) and fills in the Manual tab. Treat it as a second opinion, not a measurement.</div>
+    <div id="aiNoKey" class="warn" style="display:none">Needs a Claude API key. Open <b>Settings</b> at the bottom to add one.</div>
+    <div class="row"><button class="btn pri" id="aiBtn">🤖 Estimate slope from photo</button></div>
+    <div id="aiOut" class="hint"></div>
+  </div>
+  <div class="hint" id="slopeSource" style="margin-top:8px"></div>
+</div>
+
+<!-- 4. RESULT -->
+<div class="card result">
+  <h2><span class="n">4</span>Your line</h2>
+  <div id="resBig" class="big">Set the distance and slope to see your line.</div>
+  <div id="resKv" class="kv"></div>
+  <div id="resWarn"></div>
+  <div style="margin-top:10px"><canvas id="plan"></canvas></div>
+  <div class="legend"><span><i style="background:var(--aim)"></i>Aim line</span><span><i style="background:var(--path)"></i>Ball path</span><span><i style="background:#fff"></i>Ball / hole</span></div>
+</div>
+
+<div class="card">
+  <details id="setDetails">
+    <summary>⚙️ Settings</summary>
+    <div class="hint">Claude API key (only for the AI guess). Stored on this phone only and sent only to Anthropic.</div>
+    <div class="row"><input type="password" id="keyIn" placeholder="sk-ant-..." style="flex:1;min-width:180px"><button class="btn sm" id="keyShow">Show</button><button class="btn sm pri" id="keySave">Save</button></div>
+    <div class="row" id="blKeyRow" style="display:none"><button class="btn sm" id="blKey">Use my Bourbon Ledger key</button></div>
+    <div class="hint">No key? Sign in at platform.claude.com, add a little credit under Billing, create a key under API keys, then paste it here.</div>
+    <div class="row"><label>Model</label><select id="model"><option value="claude-sonnet-5-5">Sonnet (balanced)</option><option value="claude-opus-5-5">Opus (most careful)</option><option value="claude-haiku-5-5">Haiku (cheapest)</option></select></div>
+    <div id="lastErr" class="err"></div>
+    <hr style="border-color:#2a4232">
+    <div class="hint">Level direction check: tilt the phone in your hand so its right edge is lower. The level should say the ball breaks right. If it says left on your phone, tick this:</div>
+    <div class="row"><label><input type="checkbox" id="invSide"> Flip left/right</label><label><input type="checkbox" id="invAlong"> Flip uphill/downhill</label></div>
+    <div class="row"><label>Roll past the hole if missed</label><input type="number" id="pastIn" min="6" max="36" step="1"><span>in</span></div>
+    <div class="row"><button class="btn sm" id="chkUpd">Check for updates</button><span id="updMsg" class="hint"></span></div>
+  </details>
+</div>
+
+<script>
+const BUILD = 'build v1 · 2026-12-12';
+document.getElementById('stamp').textContent = BUILD;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const LS = 'pr.settings';
+const S = Object.assign({ dist: 10, stimp: 10, tab: 'level', manualSide: 0, manualAlong: 0, apiKey: '', model: 'claude-sonnet-5-5',
+  invSide: false, invAlong: false, pastIn: 17, lastError: '' }, JSON.parse(localStorage.getItem(LS) || '{}'));
+const saveS = () => localStorage.setItem(LS, JSON.stringify(S));
+
+// ---------- constants / physics ----------
+const G = 32.174;          // ft/s^2
+const K = 5 / 7;           // rolling solid sphere
+const V_STIMP = 6.0;       // ft/s, ball speed leaving a Stimpmeter
+const CUP_FT = 4.25 / 12, BALL_FT = 1.68 / 12;
+
+let readings = [];         // {side, along, at} grade in %, side>0 = falls to golfer's right, along>0 = uphill to hole
+let slopeMode = S.tab === 'manual' || S.tab === 'ai' ? 'manual' : 'level';
+
+function slopeProfile() {
+  if (slopeMode === 'level' && readings.length) {
+    const r = readings.slice().sort((a, b) => a.at - b.at);
+    return t => {
+      if (r.length === 1 || t <= r[0].at) return { side: r[0].side / 100, along: r[0].along / 100 };
+      const last = r[r.length - 1];
+      if (t >= last.at) return { side: last.side / 100, along: last.along / 100 };
+      for (let i = 0; i < r.length - 1; i++) if (t >= r[i].at && t <= r[i + 1].at) {
+        const k = (t - r[i].at) / (r[i + 1].at - r[i].at);
+        return { side: (r[i].side + k * (r[i + 1].side - r[i].side)) / 100, along: (r[i].along + k * (r[i + 1].along - r[i].along)) / 100 };
+      }
+      return { side: last.side / 100, along: last.along / 100 };
+    };
+  }
+  const s = { side: S.manualSide / 100, along: S.manualAlong / 100 };
+  return () => s;
+}
+
+// x = feet toward the hole, y = feet to the golfer's LEFT. Hole at (D,0).
+function simulate(v0, th, D, aR, prof, keep) {
+  let x = 0, y = 0, vx = v0 * Math.cos(th), vy = v0 * Math.sin(th);
+  const dt = 0.005;
+  const pts = keep ? [[0, 0]] : null;
+  let best = 1e9, bx = 0, by = 0, lvx = vx, lvy = vy, bvx = vx, bvy = vy, after = 0, stopped = false;
+  for (let i = 0; i < 24000; i++) {
+    const sp = Math.hypot(vx, vy);
+    const s = prof(Math.min(1.2, Math.max(0, x / D)));
+    const gx = -K * G * s.along, gy = -K * G * s.side;
+    const gm = Math.hypot(gx, gy);
+    if (sp < 0.03 && gm < aR) { stopped = true; break; }
+    const ux = sp > 1e-6 ? vx / sp : 0, uy = sp > 1e-6 ? vy / sp : 0;
+    vx += (gx - aR * ux) * dt; vy += (gy - aR * uy) * dt;
+    if (sp > 1e-6 && vx * ux + vy * uy < 0 && gm < aR) { vx = 0; vy = 0; }
+    if (Math.hypot(vx, vy) > 0.05) { lvx = vx; lvy = vy; }
+    const nx = x + vx * dt, ny = y + vy * dt, step = Math.hypot(nx - x, ny - y);
+    x = nx; y = ny;
+    const d = Math.hypot(x - D, y);
+    if (d < best) { best = d; bx = x; by = y; bvx = lvx; bvy = lvy; after = 0; } else after += step;
+    if (keep && i % 4 === 0) pts.push([x, y]);
+    if (x > D * 2.5 + 15 || x < -15 || Math.abs(y) > D + 15) break;
+  }
+  if (keep) pts.push([x, y]);
+  const cross = bvx * by - bvy * (bx - D);
+  return { miss: (cross >= 0 ? 1 : -1) * best, past: after > 0.005 ? after : -best, pts, stopped, end: [x, y] };
+}
+
+function solvePutt(D, stimp, prof, pastFt) {
+  const aR = V_STIMP * V_STIMP / (2 * stimp);
+  const solveTheta = v0 => {
+    let lo = -1.25, hi = 1.25;
+    for (let k = 0; k < 34; k++) {
+      const mid = (lo + hi) / 2;
+      if (simulate(v0, mid, D, aR, prof).miss > 0) hi = mid; else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  let lo = 0.2, hi = 45, th = 0;
+  for (let k = 0; k < 34; k++) {
+    const v = (lo + hi) / 2;
+    th = solveTheta(v);
+    if (simulate(v, th, D, aR, prof).past > pastFt) hi = v; else lo = v;
+  }
+  const v0 = (lo + hi) / 2;
+  th = solveTheta(v0);
+  const run = simulate(v0, th, D, aR, prof, true);
+  // peak break: farthest point of the path from the straight ball-hole line
+  let peak = 0, peakX = 0;
+  for (const [px, py] of run.pts) if (px <= D && Math.abs(py) > Math.abs(peak)) { peak = py; peakX = px; }
+  // how far does a tiny aim error matter: not needed for display
+  let maxG = 0;
+  for (let t = 0; t <= 1.0001; t += 0.1) { const s = prof(t); maxG = Math.max(maxG, K * G * Math.hypot(s.side, s.along)); }
+  return { v0, th, aR, run, flatEq: v0 * v0 / (2 * aR) - pastFt, peak, peakX, tooSteep: maxG >= aR * 0.97,
+    holed: Math.abs(simulate(v0, th, D, aR, prof).miss) < 0.06 };
+}
+
+// ---------- formatting ----------
+const r0 = n => Math.round(n);
+function inchesTxt(inch) {
+  const a = Math.abs(inch);
+  if (a < 24) return r0(a) + ' in';
+  const ft = Math.floor(a / 12), i = r0(a - ft * 12);
+  return i === 12 ? (ft + 1) + ' ft' : ft + ' ft' + (i ? ' ' + i + ' in' : '');
+}
+function aimWords(offIn) {
+  const a = Math.abs(offIn), side = offIn > 0 ? 'LEFT' : 'RIGHT', edge = offIn > 0 ? 'left' : 'right';
+  if (a < 0.75) return { head: 'Aim straight at the center of the cup', sub: 'Essentially no break.' };
+  const cups = a / 4.25;
+  let where;
+  if (a <= 1.3) where = 'inside ' + edge + ' half of the cup';
+  else if (a <= 2.6) where = 'on the ' + edge + ' edge of the cup';
+  else { const n = Math.max(1, r0(cups)); where = inchesTxt(a - 2.125) + ' outside the ' + edge + ' edge (about ' + n + ' cup' + (n > 1 ? 's' : '') + ' ' + edge + ')'; }
+  return { head: 'Aim <span class="aim">' + inchesTxt(a) + ' ' + side + '</span> of the hole', sub: where.charAt(0).toUpperCase() + where.slice(1) + '.' };
+}
+
+// ---------- photo ----------
+const cv = $('#photo'), ctx = cv.getContext('2d');
+let img = null, ball = null, cup = null, tapMode = 'ball', cupR = 30, ballR = 20, lastSol = null, drag = null;
+
+function loadFile(f) {
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    const sc = Math.min(1, 1600 / Math.max(im.width, im.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    img = c; cv.width = c.width; cv.height = c.height;
+    ball = null; cup = null; setTapMode('ball');
+    cupR = Math.round(c.width * 0.025); ballR = Math.round(cupR * 0.9);
+    $('#cupSize').max = Math.round(c.width * 0.15); $('#ballSize').max = Math.round(c.width * 0.12);
+    $('#cupSize').value = cupR; $('#ballSize').value = ballR;
+    $('#photoEmpty').style.display = 'none'; cv.style.display = 'block'; $('#markCtl').style.display = 'block';
+    URL.revokeObjectURL(url);
+    drawPhoto(); updateAiUi();
+  };
+  im.src = url;
+}
+$('#camBtn').onclick = () => $('#camIn').click();
+$('#libBtn').onclick = () => $('#libIn').click();
+$('#camIn').onchange = e => loadFile(e.target.files[0]);
+$('#libIn').onchange = e => loadFile(e.target.files[0]);
+
+function setTapMode(m) {
+  tapMode = m;
+  $$('#tapModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#tapHint').textContent = m === 'ball' ? 'Tap your ball in the photo.' : m === 'cup' ? 'Now tap the center of the cup.' : 'Drag a marker to fine-tune it. Tap a button above to re-place one.';
+}
+$$('#tapModes button').forEach(b => b.onclick = () => setTapMode(b.dataset.mode));
+$('#cupSize').oninput = e => { cupR = +e.target.value; drawPhoto(); };
+$('#ballSize').oninput = e => { ballR = +e.target.value; drawPhoto(); };
+
+function evPt(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height, k: cv.width / r.width };
+}
+cv.addEventListener('pointerdown', e => {
+  if (!img) return;
+  const p = evPt(e), near = (m) => m && Math.hypot(m.x - p.x, m.y - p.y) < 36 * p.k;
+  if (tapMode === 'done' && near(cup)) drag = 'cup';
+  else if (tapMode === 'done' && near(ball)) drag = 'ball';
+  else if (tapMode === 'ball') { ball = { x: p.x, y: p.y }; setTapMode(cup ? 'done' : 'cup'); drag = 'ball'; }
+  else if (tapMode === 'cup') { cup = { x: p.x, y: p.y }; setTapMode('done'); drag = 'cup'; }
+  cv.setPointerCapture(e.pointerId);
+  drawPhoto(); scheduleSolve();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = evPt(e);
+  if (drag === 'ball') ball = { x: p.x, y: p.y }; else cup = { x: p.x, y: p.y };
+  drawPhoto();
+});
+cv.addEventListener('pointerup', () => { if (drag) { drag = null; scheduleSolve(); } });
+
+// perspective mapping: ground (x ft toward hole, y ft left) -> image px
+function makeMapper(D) {
+  const sb = ballR * 2 / BALL_FT, sc = cupR * 2 / CUP_FT;       // px per ft at ball and at cup
+  const ux = cup.x - ball.x, uy = cup.y - ball.y, L = Math.hypot(ux, uy) || 1;
+  const nx = uy / L, ny = -ux / L;                                 // golfer's left in the image
+  return (x, y) => {
+    const t = x / D, inv = (1 - t) / sb + t / sc;
+    if (inv <= 1e-9) return null;
+    const s = 1 / inv;
+    const tau = Math.abs(sc - sb) < 1e-6 ? t : (s - sb) / (sc - sb);
+    return [ball.x + tau * ux + nx * y * s, ball.y + tau * uy + ny * y * s];
+  };
+}
+
+function drawPhoto() {
+  if (!img) return;
+  ctx.drawImage(img, 0, 0);
+  const lw = Math.max(2, cv.width / 300);
+  if (ball && cup && lastSol) {
+    const D = S.dist, map = makeMapper(D), th = lastSol.th;
+    // aim line, straight from the ball through the aim point to a little past the hole
+    ctx.setLineDash([lw * 4, lw * 3]); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = lw * 1.4;
+    ctx.beginPath();
+    let first = true;
+    for (let d = 0; d <= D * 1.08; d += D / 60) {
+      const p = map(d * Math.cos(th), d * Math.sin(th)); if (!p) break;
+      first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); first = false;
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    // aim marker at the hole's depth
+    const am = map(D, D * Math.tan(th));
+    if (am) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(am[0], am[1], lw * 3.2, 0, 7); ctx.fill();
+      ctx.font = 'bold ' + r0(lw * 9) + 'px system-ui'; ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#000'; ctx.lineWidth = lw * 1.5;
+      ctx.strokeText('AIM', am[0] + lw * 5, am[1] - lw * 4); ctx.fillText('AIM', am[0] + lw * 5, am[1] - lw * 4); }
+    // ball path
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = lw * 3.2; pathStroke(map);
+    ctx.strokeStyle = '#4fc3ff'; ctx.lineWidth = lw * 1.8; pathStroke(map);
+  }
+  if (cup) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(cup.x, cup.y, cupR, cupR * 0.45, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cup.x - 4, cup.y); ctx.lineTo(cup.x + 4, cup.y); ctx.stroke(); }
+  if (ball) { ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(ball.x, ball.y, ballR, 0, 7); ctx.stroke(); }
+}
+function pathStroke(map) {
+  ctx.beginPath(); let first = true;
+  for (const [x, y] of lastSol.run.pts) {
+    const p = map(x, y); if (!p) break;
+    first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); first = false;
+  }
+  ctx.stroke();
+}
+
+// ---------- top-down plan ----------
+function drawPlan() {
+  const c = $('#plan'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const W = r.width, H = r.height;
+  g.fillStyle = '#123a1f'; g.fillRect(0, 0, W, H);
+  if (!lastSol) return;
+  const D = S.dist, th = lastSol.th, pts = lastSol.run.pts;
+  let maxY = Math.max(1.5, Math.abs(D * Math.tan(th)) * 1.15);
+  for (const [, y] of pts) maxY = Math.max(maxY, Math.abs(y) * 1.15);
+  const top = 22, bot = H - 22, ppfY = (bot - top) / (D * 1.18);
+  const ppfX = Math.min(ppfY * 2.2, (W / 2 - 14) / maxY);       // lateral is exaggerated so break is visible
+  const P = (x, y) => [W / 2 - y * ppfX, bot - x * ppfY];
+  // grid
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+  for (let f = 0; f <= D * 1.18; f += D > 30 ? 5 : D > 12 ? 2 : 1) { const [, yy] = P(f, 0); g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); }
+  // fall-line arrow (slope direction) at center
+  const s = slopeProfile()(0.5), sm = Math.hypot(s.side, s.along);
+  if (sm > 0.001) {
+    const ang = Math.atan2(-s.side, -s.along);                      // downhill direction in (x,y)
+    const cx = W - 46, cy = 46, L = 26;
+    const dx = -Math.sin(ang) * L, dy = -Math.cos(ang) * L;
+    g.strokeStyle = '#9fb5a5'; g.fillStyle = '#9fb5a5'; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, 32, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(cx - dx, cy - dy); g.lineTo(cx + dx, cy + dy); g.stroke();
+    const a2 = Math.atan2(dy, dx);
+    g.beginPath(); g.moveTo(cx + dx, cy + dy); g.lineTo(cx + dx - 9 * Math.cos(a2 - .5), cy + dy - 9 * Math.sin(a2 - .5)); g.lineTo(cx + dx - 9 * Math.cos(a2 + .5), cy + dy - 9 * Math.sin(a2 + .5)); g.fill();
+    g.font = '11px system-ui'; g.textAlign = 'center'; g.fillText('downhill', cx, cy + 46);
+  }
+  // aim line
+  g.setLineDash([6, 5]); g.strokeStyle = '#ffd23f'; g.lineWidth = 2;
+  const a0 = P(0, 0), a1 = P(D * 1.1, D * 1.1 * Math.tan(th));
+  g.beginPath(); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); g.stroke(); g.setLineDash([]);
+  // path
+  g.strokeStyle = '#4fc3ff'; g.lineWidth = 3; g.beginPath();
+  pts.forEach(([x, y], i) => { const p = P(x, y); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke();
+  // hole and ball
+  const h = P(D, 0);
+  g.fillStyle = '#000'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+  g.beginPath(); g.arc(h[0], h[1], Math.max(5, CUP_FT / 2 * ppfX), 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(a0[0], a0[1], 5, 0, 7); g.fill();
+  const am = P(D, D * Math.tan(th));
+  g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(am[0], am[1], 4, 0, 7); g.fill();
+  g.font = '12px system-ui'; g.fillStyle = '#cfe'; g.textAlign = 'left';
+  g.fillText('You', a0[0] + 9, a0[1] + 4);
+  g.fillText(r0(D) + ' ft', 8, 16);
+  g.fillStyle = '#9fb5a5'; g.fillText('side-to-side stretched ×' + (ppfX / ppfY).toFixed(1) + ' to show break', 8, H - 6);
+}
+
+// ---------- distance / speed ----------
+const distIn = $('#dist');
+distIn.value = S.dist;
+distIn.oninput = () => { const v = parseFloat(distIn.value); if (v >= 1 && v <= 120) { S.dist = v; saveS(); $('#paces').value = ''; scheduleSolve(); } };
+$$('[data-dd]').forEach(b => b.onclick = () => { S.dist = Math.max(2, Math.min(90, r0(S.dist) + +b.dataset.dd)); distIn.value = S.dist; saveS(); scheduleSolve(); });
+$('#paces').oninput = e => { const p = parseFloat(e.target.value); if (p > 0) { S.dist = r0(p * 3); distIn.value = S.dist; saveS(); scheduleSolve(); } };
+function syncSpeed() {
+  $('#stimp').value = S.stimp; $('#stimpVal').textContent = S.stimp;
+  $$('#speedChips button').forEach(b => b.classList.toggle('on', +b.dataset.st === S.stimp));
+}
+$$('#speedChips button').forEach(b => b.onclick = () => { S.stimp = +b.dataset.st; saveS(); syncSpeed(); scheduleSolve(); });
+$('#stimp').oninput = e => { S.stimp = +e.target.value; saveS(); syncSpeed(); scheduleSolve(); };
+
+// ---------- slope tabs ----------
+function showTab(t) {
+  S.tab = t; saveS();
+  $$('#slopeTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['level', 'manual', 'ai'].forEach(k => $('#tab-' + k).style.display = k === t ? 'block' : 'none');
+  if (t === 'manual' || t === 'ai') slopeMode = 'manual';
+  else if (readings.length) slopeMode = 'level';
+  updateAiUi(); scheduleSolve();
+}
+$$('#slopeTabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+function syncManual() {
+  const side = S.manualSide, along = S.manualAlong;
+  $('#sideAmt').value = Math.abs(side); $('#sideAmtVal').textContent = Math.abs(side).toFixed(2).replace(/\.?0+$/, '') + '%';
+  $('#alongAmt').value = along; $('#alongAmtVal').textContent = (along > 0 ? '+' : '') + along.toFixed(2).replace(/\.?0+$/, '') + '%' + (along > 0 ? ' up' : along < 0 ? ' down' : '');
+  const dir = side > 0 ? 1 : side < 0 ? -1 : 0;
+  $$('#dirChips button').forEach(b => b.classList.toggle('on', +b.dataset.dir === dir));
+  $$('#amtChips button').forEach(b => b.classList.toggle('on', +b.dataset.amt === Math.abs(side)));
+  $$('#upChips button').forEach(b => b.classList.toggle('on', +b.dataset.up === along));
+}
+let lastDir = 1;
+$$('#dirChips button').forEach(b => b.onclick = () => {
+  const d = +b.dataset.dir; const amt = Math.abs(S.manualSide) || 1.5;
+  if (d) lastDir = d;
+  S.manualSide = d * (d ? amt : 0); slopeMode = 'manual'; saveS(); syncManual(); scheduleSolve();
+});
+$$('#amtChips button').forEach(b => b.onclick = () => {
+  const d = S.manualSide < 0 ? -1 : S.manualSide > 0 ? 1 : lastDir;
+  S.manualSide = d * +b.dataset.amt; slopeMode = 'manual'; saveS(); syncManual(); scheduleSolve();
+});
+$('#sideAmt').oninput = e => { const d = S.manualSide < 0 ? -1 : S.manualSide > 0 ? 1 : lastDir; S.manualSide = d * +e.target.value; slopeMode = 'manual'; saveS(); syncManual(); scheduleSolve(); };
+$$('#upChips button').forEach(b => b.onclick = () => { S.manualAlong = +b.dataset.up; slopeMode = 'manual'; saveS(); syncManual(); scheduleSolve(); });
+$('#alongAmt').oninput = e => { S.manualAlong = +e.target.value; slopeMode = 'manual'; saveS(); syncManual(); scheduleSolve(); };
+
+// ---------- phone level ----------
+let buf = [], levelOn = false, firstCap = null;
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  buf.push({ b: e.beta, g: e.gamma, t: performance.now() });
+  const cut = performance.now() - 1000;
+  while (buf.length && buf[0].t < cut) buf.shift();
+  renderLive();
+}
+function avgReading() {
+  if (buf.length < 5) return null;
+  let b = 0, g = 0; buf.forEach(o => { b += o.b; g += o.g; }); b /= buf.length; g /= buf.length;
+  let sd = 0; buf.forEach(o => sd += (o.b - b) ** 2 + (o.g - g) ** 2); sd = Math.sqrt(sd / buf.length);
+  const side = Math.tan(g * Math.PI / 180) * 100 * (S.invSide ? -1 : 1);
+  const along = Math.tan(b * Math.PI / 180) * 100 * (S.invAlong ? -1 : 1);
+  return { side, along, sd };
+}
+function sideTxt(s) { const a = Math.abs(s); if (a < 0.15) return 'Side: level'; return 'Side: ' + a.toFixed(1) + '% · breaks ' + (s > 0 ? 'RIGHT →' : '← LEFT'); }
+function alongTxt(a) { if (Math.abs(a) < 0.15) return 'To hole: flat'; return 'To hole: ' + Math.abs(a).toFixed(1) + '% ' + (a > 0 ? 'uphill' : 'downhill'); }
+function renderLive() {
+  const r = avgReading(); if (!r) return;
+  $('#liveSide').textContent = sideTxt(r.side);
+  $('#liveAlong').textContent = alongTxt(r.along);
+  const still = r.sd < 0.25;
+  $('#liveStill').innerHTML = still ? '<span class="ok">Steady — ready to capture</span>' : 'Hold still…';
+  // bubble floats uphill: opposite to the downhill direction
+  const k = 52 / 4;                                       // 4% fills the vial
+  const bx = Math.max(-52, Math.min(52, -r.side * k)), by = Math.max(-52, Math.min(52, -r.along * k));
+  const bub = $('#bubble'); bub.style.left = (52 + bx) + 'px'; bub.style.top = (52 + by) + 'px';
+}
+$('#levelStart').onclick = async () => {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const p = await DeviceOrientationEvent.requestPermission();
+      if (p !== 'granted') { $('#levelStatus').textContent = 'Motion access was denied. Enable it in Settings > Safari > Motion & Orientation Access, then reload.'; return; }
+    }
+    if (!('DeviceOrientationEvent' in window)) { $('#levelStatus').textContent = 'This device has no tilt sensor. Use the Manual tab.'; return; }
+    if (!levelOn) window.addEventListener('deviceorientation', onOrient);
+    levelOn = true;
+    $('#levelLive').style.display = 'flex'; $('#levelCaptureRow').style.display = 'block';
+    $('#levelStart').textContent = 'Level running';
+    $('#levelStatus').textContent = '';
+    setTimeout(() => { if (!buf.length) $('#levelStatus').textContent = 'No tilt data yet. On a computer this will not work; on a phone, make sure the page is opened over https.'; }, 2500);
+  } catch (err) { $('#levelStatus').textContent = 'Could not start the level: ' + err.message; }
+};
+$('#capBtn').onclick = () => {
+  const r = avgReading();
+  if (!r) { $('#capMsg').textContent = 'No tilt data yet.'; return; }
+  if (r.sd > 0.6) { $('#capMsg').textContent = 'Too much movement. Let the phone sit still and try again.'; return; }
+  const at = +$('#spot').value;
+  if ($('#precise').checked) {
+    if (!firstCap) {
+      firstCap = r;
+      $('#capMsg').innerHTML = '<b>Now turn the phone around</b> (top edge pointing back at your ball), same spot, then capture again.';
+      $('#capBtn').textContent = 'Capture turned-around reading';
+      return;
+    }
+    // turned 180°: the sensor sees the slope reversed but its own error the same, so half the difference is the true slope
+    addReading({ side: (firstCap.side - r.side) / 2, along: (firstCap.along - r.along) / 2, at, precise: true });
+    firstCap = null; $('#capBtn').textContent = 'Capture reading';
+  } else addReading({ side: r.side, along: r.along, at });
+};
+function addReading(rd) {
+  readings = readings.filter(x => x.at !== rd.at); readings.push(rd);
+  slopeMode = 'level';
+  $('#capMsg').innerHTML = '<span class="ok">Saved.</span>';
+  renderReadings(); scheduleSolve();
+}
+const spotName = { 0.25: 'Near ball', 0.5: 'Halfway', 0.75: 'Near hole' };
+function renderReadings() {
+  $('#readings').innerHTML = readings.slice().sort((a, b) => a.at - b.at).map(r =>
+    `<div class="reading"><span><b>${spotName[r.at]}</b> · ${sideTxt(r.side).replace('Side: ', '')} · ${alongTxt(r.along).replace('To hole: ', '')}${r.precise ? ' ✓' : ''}</span><button class="btn sm" data-del="${r.at}">✕</button></div>`).join('');
+  $$('[data-del]').forEach(b => b.onclick = () => { readings = readings.filter(x => x.at !== +b.dataset.del); if (!readings.length && slopeMode === 'level') slopeMode = 'manual'; renderReadings(); scheduleSolve(); });
+}
+
+// ---------- AI estimate ----------
+function updateAiUi() {
+  $('#aiNoKey').style.display = S.apiKey ? 'none' : 'block';
+  $('#aiBtn').disabled = !img;
+  if (!img) $('#aiOut').textContent = 'Take a photo first.'; else if ($('#aiOut').textContent === 'Take a photo first.') $('#aiOut').textContent = '';
+}
+function parseJson(txt) {
+  const f = [...txt.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].reverse();
+  for (const m of f) { try { return JSON.parse(m[1]); } catch (e) {} }
+  const g = txt.match(/\{[\s\S]*\}/); if (g) { try { return JSON.parse(g[0]); } catch (e) {} }
+  const i = txt.lastIndexOf('{"'); if (i >= 0) { try { return JSON.parse(txt.slice(i)); } catch (e) {} }
+  throw new Error('Could not read the AI answer.');
+}
+$('#aiBtn').onclick = async () => {
+  if (!S.apiKey) { $('#setDetails').open = true; $('#keyIn').focus(); return; }
+  if (!img) return;
+  const c = document.createElement('canvas'); const sc = Math.min(1, 1568 / Math.max(img.width, img.height));
+  c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+  g.lineWidth = Math.max(3, c.width / 250);
+  if (ball) { g.strokeStyle = '#ff3030'; g.beginPath(); g.arc(ball.x * sc, ball.y * sc, Math.max(ballR * sc * 1.6, 14), 0, 7); g.stroke(); }
+  if (cup) { g.strokeStyle = '#ffe000'; g.beginPath(); g.arc(cup.x * sc, cup.y * sc, Math.max(cupR * sc * 1.6, 14), 0, 7); g.stroke(); }
+  const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  const prompt = `This photo was taken by a golfer standing behind their ball looking toward the hole on a putting green. ${ball ? 'The ball is circled in RED.' : ''} ${cup ? 'The hole is circled in YELLOW.' : ''} The putt is about ${r0(S.dist)} feet and the green speed is about ${S.stimp} on the Stimpmeter.
+Estimate the slope of the green between the ball and the hole from visual cues: the overall tilt of the green and its surrounds, where water would drain, nearby hills, bunkers and mounds, light and shadow gradients across the surface, grass shine or grain direction, and how the hole edge looks (the low side of a cup often looks more worn or the high side shows more of the inner wall).
+Return your best estimate as a single JSON object in a \`\`\`json code block, with no other text after it:
+{"side_slope_pct": number (side-to-side grade in percent; POSITIVE means the green falls to the golfer RIGHT so the ball breaks right, NEGATIVE means it falls to the LEFT), "along_slope_pct": number (POSITIVE if the putt is uphill to the hole, NEGATIVE if downhill), "confidence": "low" | "medium" | "high", "cues": "one or two short sentences naming the visual cues you used"}
+Typical putting greens are 0.5 to 3 percent. Be honest about low confidence when the photo lacks clear cues.`;
+  $('#aiOut').innerHTML = '<span class="spin"></span>Looking at the green… (10–20 s)';
+  $('#aiBtn').disabled = true;
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 90000);
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ac.signal,
+      headers: { 'x-api-key': S.apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: S.model, max_tokens: 1200, messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: prompt }] }] }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = res.status === 401 ? 'Your API key was rejected. Re-check it in Settings.' : ((j.error && j.error.message) || ('HTTP ' + res.status));
+      throw new Error(msg);
+    }
+    const txt = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    const o = parseJson(txt);
+    const side = Math.max(-5, Math.min(5, Math.round((+o.side_slope_pct || 0) * 4) / 4));
+    const along = Math.max(-5, Math.min(5, Math.round((+o.along_slope_pct || 0) * 4) / 4));
+    S.manualSide = side; S.manualAlong = along; slopeMode = 'manual'; saveS(); syncManual();
+    $('#aiOut').innerHTML = `<b>AI guess (${o.confidence || 'low'} confidence):</b> ${sideTxt(side).replace('Side: ', '')}, ${alongTxt(along).replace('To hole: ', '')}.<br>${o.cues || ''}<br><i>Filled into the Manual tab — adjust it there if your eyes or feet disagree.</i>`;
+    scheduleSolve();
+  } catch (err) {
+    const m = err.name === 'AbortError' ? 'The request timed out.' : err.message;
+    S.lastError = new Date().toLocaleString() + ' — ' + m; saveS(); $('#lastErr').textContent = 'Last error: ' + S.lastError;
+    $('#aiOut').innerHTML = '<span class="err">' + m + '</span>';
+  } finally { clearTimeout(to); $('#aiBtn').disabled = !img; }
+};
+
+// ---------- settings ----------
+$('#keyIn').value = S.apiKey;
+$('#keyShow').onclick = () => { const k = $('#keyIn'); k.type = k.type === 'password' ? 'text' : 'password'; };
+$('#keySave').onclick = () => {
+  const k = $('#keyIn').value.trim();
+  if (k && !/^sk-ant-/.test(k)) { $('#lastErr').textContent = 'That does not look like a Claude key (should start with sk-ant-).'; return; }
+  S.apiKey = k; saveS(); $('#lastErr').innerHTML = '<span class="ok">Saved.</span>'; updateAiUi();
+};
+try { const bl = JSON.parse(localStorage.getItem('bl.settings') || '{}'); if (bl.apiKey && !S.apiKey) { $('#blKeyRow').style.display = 'flex'; $('#blKey').onclick = () => { S.apiKey = bl.apiKey; $('#keyIn').value = bl.apiKey; saveS(); updateAiUi(); $('#blKeyRow').style.display = 'none'; }; } } catch (e) {}
+$('#model').value = S.model; $('#model').onchange = e => { S.model = e.target.value; saveS(); };
+if (S.lastError) $('#lastErr').textContent = 'Last error: ' + S.lastError;
+$('#invSide').checked = S.invSide; $('#invAlong').checked = S.invAlong;
+$('#invSide').onchange = e => { S.invSide = e.target.checked; saveS(); };
+$('#invAlong').onchange = e => { S.invAlong = e.target.checked; saveS(); };
+$('#pastIn').value = S.pastIn; $('#pastIn').oninput = e => { const v = +e.target.value; if (v >= 3 && v <= 48) { S.pastIn = v; saveS(); scheduleSolve(); } };
+$('#helpBtn').onclick = () => { const h = $('#helpCard'); h.style.display = h.style.display === 'none' ? 'block' : 'none'; };
+
+// ---------- solve + render ----------
+let solveTimer = null;
+function scheduleSolve() { clearTimeout(solveTimer); solveTimer = setTimeout(runSolve, 60); }
+function runSolve() {
+  const D = S.dist;
+  if (!(D > 0)) return;
+  const prof = slopeProfile();
+  const sol = solvePutt(D, S.stimp, prof, S.pastIn / 12);
+  lastSol = sol;
+  const offIn = D * Math.tan(sol.th) * 12;
+  const w = aimWords(offIn);
+  const flat = sol.flatEq;
+  const pace = Math.abs(flat - D) < 0.6 ? 'Normal pace for ' + r0(D) + ' ft' : 'Hit it like a <b>' + r0(flat) + ' ft</b> flat putt';
+  $('#resBig').innerHTML = w.head + '<div style="font-size:16px;font-weight:600;margin-top:4px">' + pace + '</div>';
+  const src = slopeMode === 'level' && readings.length ? 'Phone level (' + readings.length + ' reading' + (readings.length > 1 ? 's' : '') + ')' : 'Manual / AI entry';
+  const s5 = prof(0.5);
+  const peakIn = Math.abs(sol.peak) * 12;
+  $('#resKv').innerHTML =
+    `<b>Target</b><span>${w.sub}</span>` +
+    `<b>Break</b><span>${peakIn < 0.75 ? 'none' : 'curves ' + (sol.peak > 0 ? 'left-to-right' : 'right-to-left') + ', bulges ' + inchesTxt(peakIn) + ' off the straight line about ' + r0(sol.peakX) + ' ft out'}</span>` +
+    `<b>Slope used</b><span>${sideTxt(s5.side * 100).replace('Side: ', 'side ')}, ${alongTxt(s5.along * 100).replace('To hole: ', '')} — ${src}</span>` +
+    `<b>Speed</b><span>Stimp ${S.stimp}, finishing ${r0(S.pastIn)} in past if it misses</span>`;
+  let warn = '';
+  if (sol.tooSteep) warn += '<div class="warn">At this speed the slope is too steep for a ball to stay put. The line shown is unreliable; check your slope reading.</div>';
+  else if (!sol.holed) warn += '<div class="warn">Could not find a line that holes this putt cleanly. Check the distance and slope.</div>';
+  if (img && !(ball && cup)) warn += '<div class="hint">Tap the ball and the cup on your photo to see the line drawn on it.</div>';
+  $('#resWarn').innerHTML = warn;
+  $('#slopeSource').textContent = 'Using: ' + src + '.';
+  drawPhoto(); drawPlan();
+}
+window.addEventListener('resize', () => { if (lastSol) drawPlan(); });
+
+// ---------- update check ----------
+async function checkUpdate(manual) {
+  try {
+    if (location.protocol !== 'https:') { if (manual) $('#updMsg').textContent = 'Running locally — no update check.'; return; }
+    const t = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD) { $('#updBar').style.display = 'block'; if (manual) $('#updMsg').textContent = 'New: ' + m[1]; }
+    else if (manual) $('#updMsg').textContent = 'You have the latest (' + BUILD + ').';
+  } catch (e) { if (manual) $('#updMsg').textContent = 'Offline — could not check.'; }
+}
+$('#chkUpd').onclick = () => checkUpdate(true);
+$('#updNow').onclick = async () => {
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k)));
+    const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  location.replace(location.pathname + '?u=' + Date.now());
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+
+// ---------- init ----------
+syncSpeed(); syncManual(); showTab(S.tab); renderReadings(); checkUpdate(false);
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }));
+</script>
+</body>
+</html>
